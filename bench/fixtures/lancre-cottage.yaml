@@ -1,0 +1,30 @@
+# The Lancre cottage dashboard, as it should be: every entity id checked against the example Home Assistant.
+title: Lancre Cottage
+views:
+  - title: Downstairs
+    path: downstairs
+    cards:
+      - type: tile
+        entity: light.kitchen
+      - type: tile
+        entity: light.front_room
+      - type: thermostat
+        entity: climate.bedroom
+      - type: entities
+        title: Who is about
+        entities:
+          - binary_sensor.wi_fi_point
+          - binary_sensor.someone_at_the_gate
+          - sensor.outside_temperature
+      - type: custom:broomstick-card
+        title: Granny's broomstick
+        picture: /local/lancre-cottage/broomstick.svg
+  - title: Garden
+    path: garden
+    cards:
+      - type: tile
+        entity: switch.lawn_by_the_pear_tree
+      - type: tile
+        entity: switch.cabbages_and_beans
+      - type: markdown
+        content: "Outside it is {{ states('sensor.outside_temperature') }} °C."

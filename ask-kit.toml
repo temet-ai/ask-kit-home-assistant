@@ -1,0 +1,68 @@
+id = "temet.home-assistant"
+name = "home-assistant"
+version = "0.1.0"
+min_ask_kit = "0.3.0"
+requires = ["node"]
+says = "a Home Assistant instance: which entity is which (find one by name, room, device or integration, and whether the ids a dashboard or a config names exist, with the ids they were meant to be), current states and the history of an entity, the dashboards and the custom card resources they load (and which ones nothing uses), Home Assistant's log (ha core logs, docker logs) and its errors and warnings, backups; looking at a dashboard in the real frontend at phone and desktop size with screenshots, error cards and what a tap opens, read-only; and acting on it when asked: deploying a dashboard and card files (keeping what was there, giving changed files a new address), previewing a dashboard before it is deployed, taking a backup, restarting, removing a resource or a dashboard, calling a service"
+keywords = ["home ?assistant", "\\bhass\\b", "lovelace", "ha core logs", "entity ids?", "card resources?", "custom cards?", "\\b(sensor|binary_sensor|light|switch|climate|input_boolean|input_number|input_select|cover|camera|alarm_control_panel|automation|script|weather)\\.[a-z0-9_]+"]
+route_hint = "anything about a Home Assistant instance (its entities and their ids, states, history, dashboards, card resources, log, backups, and deploying, previewing or looking at a dashboard on it) is home-assistant; a web page that is not a Home Assistant dashboard is browser; a custom card's source code in this repository is code; what a past session did with Home Assistant is sessions; whether a container or service is up on the machines is ops"
+cite = "the Home Assistant address, entity ids, a dashboard's url_path, a resource URL, log lines with their time, and screenshot paths"
+instructions = "instructions.md"
+acts = [
+  "ha.deploy",
+  "ha.backup",
+  "ha.restart",
+  "ha.remove",
+  "ha.call",
+  "ha.onHost",
+  "ha.rest with a method other than GET, and ha.ws with a command that saves, creates, updates, deletes, or calls a service (held back by the module, which gets act)",
+]
+
+[[settings]]
+key = "HA_URL"
+about = "Home Assistant's address, such as http://homeassistant.local:8123"
+default = ""
+
+[[settings]]
+key = "HA_TOKEN"
+about = "a long-lived access token (your profile in Home Assistant, Security, at the bottom); the kit sends it to Home Assistant and never shows it. Inside the Terminal & SSH add-on, SUPERVISOR_TOKEN gets 401 from this API"
+default = ""
+secret = true
+
+[[settings]]
+key = "HA_ENV_FILE"
+about = "a .env file holding the address and the token (HA_URL and HA_TOKEN, HASS_SERVER and HASS_TOKEN, or NAME_HA_URL and NAME_HA_TOKEN as floorplan writes them); when it is set, both come from the file and HA_URL and HA_TOKEN are not used"
+default = ""
+
+[[settings]]
+key = "HA_SSH"
+about = "the name ssh knows the Home Assistant machine by (Home Assistant OS with the Terminal & SSH add-on and a key), for ha core logs, ha backups and copying card files into /config/www"
+default = ""
+
+[[settings]]
+key = "HA_CONTAINER"
+about = "the Docker container Home Assistant runs in on this machine (a Container install), for docker logs and copying card files; when empty, the kit finds a running Home Assistant container that publishes HA_URL's port"
+default = ""
+
+[[settings]]
+key = "PLAYWRIGHT_MODULE"
+about = "the folder of a Node playwright or playwright-core package, for previews and screenshots (install one with: mise use -g npm:playwright); found under mise's npm-playwright installs and the global node_modules"
+detect = ["node", "-e", "const fs=require('fs'),p=require('path'),h=require('os').homedir();const c=[];const mise=process.env.MISE_DATA_DIR||p.join(h,'.local/share/mise');try{for(const v of fs.readdirSync(p.join(mise,'installs/npm-playwright')).sort().reverse())c.push(p.join(mise,'installs/npm-playwright',v,'node_modules/playwright'))}catch{}for(const r of ['/usr/lib/node_modules','/usr/local/lib/node_modules',p.join(process.execPath,'../../lib/node_modules')])for(const n of ['playwright-core','playwright'])c.push(p.join(r,n));const f=c.find(d=>fs.existsSync(p.join(d,'package.json')));if(f)console.log(f)"]
+
+[[sources]]
+kind = "module"
+name = "ha"
+module = "ha.mjs"
+api = "api.d.ts"
+
+[[roles]]
+name = "deployer"
+when = "a request to deploy, change, put back or remove a dashboard, a card or a card resource on Home Assistant"
+patterns = ["\\b(deploy|put back|roll back|restore|publish|register|unregister)\\b.*\\b(dashboard|card|resource)", "\\b(dashboard|card|resource)\\b.*\\b(deploy|put back|roll back)"]
+instructions = "roles/deployer.md"
+
+[[roles]]
+name = "dashboard-reviewer"
+when = "a question about how a Home Assistant dashboard looks or works on a phone and a desktop, or a review of one before its owner is told it is ready"
+patterns = ["\\b(review|look at|screenshots?|phone|mobile|desktop)\\b.*\\bdashboard", "\\bdashboard\\b.*\\b(look|looks|review|phone|mobile|screenshot)"]
+instructions = "roles/dashboard-reviewer.md"
