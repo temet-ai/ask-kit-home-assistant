@@ -43,7 +43,7 @@ resource or a dashboard, and calls a service.
 ## Rebuild it from an empty folder
 
 `ask-kit.toml`: one `module` source named `ha` (`ha.mjs`, `api.d.ts`), settings `HA_URL`, `HA_TOKEN`
-(secret), `HA_ENV_FILE`, `HA_SSH`, `HA_CONTAINER` and `PLAYWRIGHT_MODULE` (with the browser kit's
+(secret), `HA_ENV_FILE`, `HA_SSH`, `HA_CONTAINER`, `HA_CWD` (detected with `pwd`) and `PLAYWRIGHT_MODULE` (with the browser kit's
 detect line). `acts` lists `ha.deploy`, `ha.backup`, `ha.restart`, `ha.remove`, `ha.call` and
 `ha.onHost`, and one entry in prose for the calls the module holds back itself, and the roles
 `deployer` and `dashboard-reviewer`.
@@ -83,8 +83,9 @@ the local config, serves the local files under `/local/<folder>/`, puts local re
 Scripts: `find`, `check`, `history`, `dashboards`, `logs`, `preview`, `look`, `plan` (changes nothing),
 `deploy` and `backup`. ask-kit lets an ask act unless the caller passes `act: false`, so the scripts
 that change Home Assistant are separate from the ones that read, and `instructions.md` says to change
-only what the request asks for in its own words. `preview` and `look` are always read-only. A relative
-file path not found in the working folder is looked up in the kit's folder.
+only what the request asks for in its own words. `preview` and `look` are always read-only. The investigator
+runs in a folder of its own, so a relative file path is looked up in the caller's folder (`HA_CWD`,
+detected with `pwd`), then in the kit's folder, where the bench's fixtures are.
 
 ## Bench
 

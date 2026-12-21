@@ -45,6 +45,11 @@ about = "the Docker container Home Assistant runs in on this machine (a Containe
 default = ""
 
 [[settings]]
+key = "HA_CWD"
+about = "the folder the calling agent works in, where a relative path in a question (a dashboard file, card files) is looked up; found with pwd"
+detect = ["pwd"]
+
+[[settings]]
 key = "PLAYWRIGHT_MODULE"
 about = "the folder of a Node playwright or playwright-core package, for previews and screenshots (install one with: mise use -g npm:playwright); found under mise's npm-playwright installs and the global node_modules"
 detect = ["node", "-e", "const fs=require('fs'),p=require('path'),h=require('os').homedir();const c=[];const mise=process.env.MISE_DATA_DIR||p.join(h,'.local/share/mise');try{for(const v of fs.readdirSync(p.join(mise,'installs/npm-playwright')).sort().reverse())c.push(p.join(mise,'installs/npm-playwright',v,'node_modules/playwright'))}catch{}for(const r of ['/usr/lib/node_modules','/usr/local/lib/node_modules',p.join(process.execPath,'../../lib/node_modules')])for(const n of ['playwright-core','playwright'])c.push(p.join(r,n));const f=c.find(d=>fs.existsSync(p.join(d,'package.json')));if(f)console.log(f)"]

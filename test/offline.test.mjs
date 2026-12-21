@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { access, configDiff, customCards, entitiesIn, make, nearIds, readConfigFile, stampConfig, wsWrites } from "../ha.mjs";
+import { access, configDiff, customCards, entitiesIn, make, nearIds, readConfigFile, resolvePath, stampConfig, wsWrites } from "../ha.mjs";
 import { parseSteps } from "../browse.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -53,8 +53,12 @@ assert.deepEqual(access({ HA_ENV_FILE: env, HA_URL: "http://ankh-morpork.example
 assert.deepEqual(access({ HA_URL: "http://ankh-morpork.example.com/", HA_TOKEN: "vetinari" }).url, "http://ankh-morpork.example.com");
 assert.throws(() => access({ HA_URL: "http://ankh-morpork.example.com" }), /HA_TOKEN/);
 
+// a relative path is the caller's, then the kit's
+const ha = make({ settings: { HA_ENV_FILE: env, HA_CWD: dir }, kitDir: path.join(here, "..") });
+assert.equal(resolvePath("lancre.env"), env);
+assert.equal(resolvePath("bench/fixtures/lancre-cottage.yaml"), path.join(here, "..", "bench", "fixtures", "lancre-cottage.yaml"));
+
 // changes need act; the token never shows in an error
-const ha = make({ settings: { HA_ENV_FILE: env } });
 await assert.rejects(ha.deploy({ dashboard: "lancre-cottage" }), /not in this ask/);
 await assert.rejects(ha.call("light", "turn_off", {}), /not in this ask/);
 await assert.rejects(ha.ws("lovelace/config/save", {}), /not in this ask/);

@@ -192,13 +192,16 @@ export function configDiff(before, after) {
   return { cards, entitiesAdded: [...eb].filter((e) => !ea.has(e)), entitiesRemoved: [...ea].filter((e) => !eb.has(e)) };
 }
 
-/** A path as given; a relative one that is not in the working folder is looked up in the kit's folder (the bench's fixtures). */
-let kitFolder = null;
+/**
+ * A path as given. A relative one is looked up in the caller's folder (HA_CWD: the investigator's own folder is another one),
+ * then in this process's folder, then in the kit's folder (the bench's fixtures).
+ */
+let kitFolder = null, callerFolder = null;
 export function resolvePath(p) {
-  const abs = path.resolve(expandHome(String(p)));
-  if (fs.existsSync(abs) || path.isAbsolute(expandHome(String(p))) || !kitFolder) return abs;
-  const inKit = path.resolve(kitFolder, String(p));
-  return fs.existsSync(inKit) ? inKit : abs;
+  const given = expandHome(String(p));
+  if (path.isAbsolute(given)) return given;
+  const tries = [callerFolder, process.cwd(), kitFolder].filter(Boolean).map((d) => path.resolve(d, given));
+  return tries.find((t) => fs.existsSync(t)) ?? tries[0];
 }
 
 export function readConfigFile(file) {
@@ -246,6 +249,7 @@ export function stampConfig(config, folder, files) {
 
 export function make({ settings = {}, act = false, kitDir } = {}) {
   kitFolder = kitDir ?? kitFolder;
+  callerFolder = settings.HA_CWD || callerFolder;
   let who = null;
   const conn = () => (who ??= access(settings));
   const mask = (s) => {

@@ -2,7 +2,7 @@
 // or docker exec into a Container install on this machine). Every result names homeAssistant (its address).
 // The token never appears in a result or an error; calls whose answer is a credential are refused.
 // Calls that change Home Assistant throw "not in this ask" when the caller passed act: false. Most asks may act: make a change only
-// when the request asks for it in its own words. A relative file path not in the working folder is looked up in the kit's folder.
+// when the request asks for it in its own words. A relative file path is looked up in the caller's folder, then in the kit's folder.
 
 interface Entity { id: string; state: string; name: string | null; area: string | null; device: string | null; integration: string | null; unit: string | null }
 interface Step {
