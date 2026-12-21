@@ -4,7 +4,7 @@ export const meta = {
   params: {
     dashboard: "its url_path (lovelace for Overview)",
     view: "a view's path to open first",
-    steps: "steps such as [\"shot:open\", \"click:Kitchen\", \"shot:sheet\", \"pinch:0.5,0.5,2,first\", \"shot:zoomed\"]; default one shot",
+    steps: "steps in order, such as [\"shot:open\", \"click:Kitchen\", \"shot:sheet\", \"key:Escape\", \"scroll:bottom\", \"shot:bottom\", \"view:garden\", \"shot:garden\"]; a click on a view's tab opens that view; default one shot",
     sizes: "phone, desktop or both (default)",
   },
   returns: "{address, readOnly, shotsIn, sizes:[{size, shots:[{name, path}], msToCards, cardsOnLastView, errorCards, steps:[{step, ok, dialog?, note?}], complaints, dropped?, resourcesLoaded}]}",

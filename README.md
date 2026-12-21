@@ -110,3 +110,8 @@ in a median of 10 s. The two failures came from the kit: asked what a deploy wou
 investigator ran the `deploy` script, which then deployed because the ask could act, and the two
 questions after it found the dashboard already fixed. Since then `plan` is a script of its own and
 `deploy` only deploys. The bench has not been run again.
+
+The investigator looks at screenshots with `view(path)`, which ask-kit has on a branch and not yet in
+a release; without it, a review gives the screenshot paths and says it did not look. With it, the
+`dashboard-reviewer` role on `claude-haiku` read every card's text correctly. On `agy-hydrogen-low`
+it quoted words for a card below the edge of the phone shot that the card does not show.

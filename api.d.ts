@@ -11,7 +11,7 @@ interface Step {
   tap?: [number, number];            // x, y: fractions of the screen (0..1) or px. Real touch input on the phone size
   swipe?: [number, number, number, number]; // x0, y0, x1, y1, real touch on the phone
   pinch?: [number, number, number]; lift?: "first" | "second" | "together"; // x, y, scale (2 = zoom in); which finger lifts first. Phone only
-  scroll?: number;                   // px down (a touch drag on the phone)
+  scroll?: number | "bottom";        // px down, or to the bottom of the view (touch drags on the phone)
   view?: string;                     // open another view of the dashboard by its path
   set?: string;                      // "light.kitchen=turn_off", "input_select.weather=rainy": asks the frontend to call the service, as a tap would; dropped and listed
   key?: string;                      // a key, such as "Escape" to close a sheet

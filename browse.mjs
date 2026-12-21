@@ -63,7 +63,7 @@ export function parseSteps(steps) {
     if (k === "tap") return { tap: nums() };
     if (k === "swipe") return { swipe: nums() };
     if (k === "pinch") { const [a, b, c, lift] = v.split(","); return { pinch: [Number(a), Number(b), Number(c)], ...(lift ? { lift } : {}) }; }
-    if (k === "scroll" || k === "wait") return { [k]: Number(v) };
+    if (k === "wait" || (k === "scroll" && v !== "bottom")) return { [k]: Number(v) };
     return { [k]: v || true };
   });
 }
@@ -251,7 +251,9 @@ export async function browse(o) {
         else if (st.click) {
           // a finger lands where the target shows, and whatever lies on top there gets the tap (a tile's container covers its text)
           const loc = target(String(st.click));
-          await loc.waitFor({ state: "visible", timeout: 8000 });
+          await loc.waitFor({ state: "visible", timeout: 8000 }).catch(() => {
+            throw new Error(`no visible "${st.click}" on ${new URL(page.url()).pathname}: it may be on another view or behind a sheet`);
+          });
           await loc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
           const b = await loc.boundingBox();
           if (!b) throw new Error(`${st.click} has no box on the page`);
@@ -277,8 +279,12 @@ export async function browse(o) {
           else if (st.lift === "second") { await touch("touchMove", [[cx - d1 - 3, cy, 0]]); await touch("touchEnd", []); }
           else await touch("touchEnd", []);
         } else if (st.scroll) {
-          if (cdp) { const x = size.width / 2, y0 = size.height * 0.7; await touch("touchStart", [[x, y0, 0]]); for (let k = 1; k <= 10; k++) await touch("touchMove", [[x, y0 - (st.scroll * k) / 10, 0]]); await touch("touchEnd", []); }
-          else { await page.mouse.move(size.width / 2, size.height / 2); await page.mouse.wheel(0, st.scroll); }
+          // "bottom": six screens' worth, which reaches the end of any dashboard view
+          const [times, by] = st.scroll === "bottom" ? [6, size.height * 0.6] : [1, Number(st.scroll)];
+          for (let n = 0; n < times; n++) {
+            if (cdp) { const x = size.width / 2, y0 = size.height * 0.8; await touch("touchStart", [[x, y0, 0]]); for (let k = 1; k <= 10; k++) await touch("touchMove", [[x, y0 - (by * k) / 10, 0]]); await touch("touchEnd", []); await pause(250); }
+            else { await page.mouse.move(size.width / 2, size.height / 2); await page.mouse.wheel(0, by); await pause(150); }
+          }
         } else if (st.view) await open(st.view);
         else if (st.key) await page.keyboard.press(String(st.key));
         else if (st.set) {
