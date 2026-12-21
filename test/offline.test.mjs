@@ -52,6 +52,9 @@ fs.writeFileSync(env, "# the cottage\nFLOORPLAN_HA_URL=http://lancre.example.com
 assert.deepEqual(access({ HA_ENV_FILE: env, HA_URL: "http://ankh-morpork.example.com", HA_TOKEN: "vetinari" }), { url: "http://lancre.example.com:8123", token: "headology-token", from: env });
 assert.deepEqual(access({ HA_URL: "http://ankh-morpork.example.com/", HA_TOKEN: "vetinari" }).url, "http://ankh-morpork.example.com");
 assert.throws(() => access({ HA_URL: "http://ankh-morpork.example.com" }), /HA_TOKEN/);
+const longLived = path.join(dir, "watch.env");
+fs.writeFileSync(longLived, "HA_URL=http://pseudopolis-yard.example.com\nHA_LONG_LIVED_TOKEN=vimes-token\n");
+assert.equal(access({ HA_ENV_FILE: longLived }).token, "vimes-token");
 
 // a relative path is the caller's, then the kit's
 const ha = make({ settings: { HA_ENV_FILE: env, HA_CWD: dir }, kitDir: path.join(here, "..") });

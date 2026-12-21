@@ -31,7 +31,7 @@ secret = true
 
 [[settings]]
 key = "HA_ENV_FILE"
-about = "a .env file holding the address and the token (HA_URL and HA_TOKEN, HASS_SERVER and HASS_TOKEN, or NAME_HA_URL and NAME_HA_TOKEN as floorplan writes them); when it is set, both come from the file and HA_URL and HA_TOKEN are not used"
+about = "a .env file holding the address and the token (HA_URL and HA_TOKEN or HA_LONG_LIVED_TOKEN, HASS_SERVER and HASS_TOKEN, or NAME_HA_URL and NAME_HA_TOKEN as floorplan writes them); when it is set, both come from the file and HA_URL and HA_TOKEN are not used"
 default = ""
 
 [[settings]]

@@ -72,15 +72,15 @@ const pick = (vars, names, suffix) => names.map((n) => vars[n]).find(Boolean) ??
 /**
  * Where Home Assistant is and the token for it. A .env file named by HA_ENV_FILE wins over the
  * environment, and gives both: a HA_URL left in a shell must not send the kit to another Home
- * Assistant with this one's token. The file may say HA_URL and HA_TOKEN, HASS_SERVER and
- * HASS_TOKEN, or any NAME_HA_URL and NAME_HA_TOKEN (floorplan writes FLOORPLAN_HA_URL).
+ * Assistant with this one's token. The file may say HA_URL and HA_TOKEN (or HA_LONG_LIVED_TOKEN),
+ * HASS_SERVER and HASS_TOKEN, or any NAME_HA_URL and NAME_HA_TOKEN (floorplan writes FLOORPLAN_HA_URL).
  */
 export function access(settings = {}) {
   const file = expandHome(settings.HA_ENV_FILE || "");
   if (file) {
     if (!fs.existsSync(file)) throw new Error(`HA_ENV_FILE names ${file}, which does not exist`);
     const v = readEnvFile(file);
-    const url = pick(v, ["HA_URL", "HASS_SERVER"], "_HA_URL"), token = pick(v, ["HA_TOKEN", "HASS_TOKEN"], "_HA_TOKEN");
+    const url = pick(v, ["HA_URL", "HASS_SERVER"], "_HA_URL"), token = pick(v, ["HA_TOKEN", "HA_LONG_LIVED_TOKEN", "HASS_TOKEN"], "_HA_TOKEN");
     if (!url || !token) throw new Error(`${file} must hold both the address (HA_URL) and a long-lived access token (HA_TOKEN)`);
     return { url: url.replace(/\/+$/, ""), token, from: file };
   }

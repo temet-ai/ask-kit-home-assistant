@@ -43,7 +43,7 @@ under `domains.home-assistant.settings`:
 | Setting | What it is |
 |---|---|
 | `HA_URL`, `HA_TOKEN` | the address, such as `http://homeassistant.local:8123`, and the token |
-| `HA_ENV_FILE` | instead: a `.env` file that holds both (`HA_URL` and `HA_TOKEN`, `HASS_SERVER` and `HASS_TOKEN`, or `FLOORPLAN_HA_URL` and `FLOORPLAN_HA_TOKEN`). When it is set, both come from the file |
+| `HA_ENV_FILE` | instead: a `.env` file that holds both (`HA_URL` and `HA_TOKEN` or `HA_LONG_LIVED_TOKEN`, `HASS_SERVER` and `HASS_TOKEN`, or `FLOORPLAN_HA_URL` and `FLOORPLAN_HA_TOKEN`). When it is set, both come from the file |
 | `HA_SSH` | for Home Assistant OS: the name ssh knows the machine by, through the Terminal & SSH add-on with your key. Used for `ha core logs`, `ha backups` and copying card files |
 | `HA_CONTAINER` | for a Container install on this machine: its Docker container. Left empty, the kit finds a running Home Assistant container that publishes the address's port |
 | `PLAYWRIGHT_MODULE` | the folder of the `playwright` package, for previews and screenshots. Found under mise's `npm-playwright` installs and the global `node_modules`; set it when yours is elsewhere. The browser is the newest Chromium under `~/.cache/ms-playwright`, else `/usr/bin/chromium` or Google Chrome |
