@@ -46,6 +46,15 @@ declare const ha: {
   check(o: { entities?: string[]; dashboard?: string; file?: string; config?: object }): Promise<{ named: number; ok: number;
     missing: { id: string; near: string[] }[]; unavailable: { id: string; state: string }[]; disabled: object[]; customCards?: { type: string; resource: string | null }[] }>;
 
+  // Devices by maker, model, name, area or integration, with all their entities (disabled ones too), and the integrations set up that
+  // match. Words must all match; a comma starts another search: "shelly, sonoff".
+  devices(words?: string, o?: { area?: string; limit?: number }): Promise<{ devices: { name: string; maker: string | null; model: string | null; area: string | null; integrations: string[]; disabledBy?: string;
+    entities: { id: string; state: string | null; unit: string | null; disabledBy?: string; attributes?: object }[] }[]; total: number; integrations: { domain: string; title: string; state: string }[]; note?: string }>;
+
+  // Stills from a camera, saved on this machine as they came. file: where (default: the kit's state folder); wait, every: seconds.
+  still(o: { entity: string; file?: string; wait?: number; count?: number; every?: number }): Promise<{ entity: string; timeZone: string;
+    stills: { path: string; bytes: number; type: string; width?: number; height?: number; takenAt: string }[] }>;
+
   // State changes of entities over the last `hours` (default 24) or since/until (ISO dates). Times are in Home Assistant's time zone.
   history(entities: string[], o?: { hours?: number; since?: string; until?: string }): Promise<{ timeZone: string; from: string; to: string;
     entities: { id: string; now: string; changes: number; hoursIn: Record<string, number>; timeline: { state: string; at: string }[]; note?: string }[] }>;
@@ -79,7 +88,7 @@ declare const ha: {
   // Home Assistant's live states. Always read-only; the dashboard need not exist yet. Takes plan's options and look's.
   preview(o: { dashboard: string; config?: object; file?: string; files?: string[]; folder?: string; resources?: string[]; view?: string; steps?: (Step | string)[] | string; sizes?: string[] | string }): Promise<{ address: string; shotsIn: string; sizes: SizeResult[] }>;
 
-  // Any websocket command or REST call. Ones that change things need act.
+  // Any websocket command or REST call. Ones that change things need act. A REST answer that is a picture or another binary file is a Buffer.
   ws(type: string, data?: object): Promise<any>;
   rest(method: string, path: string, body?: object): Promise<any>;
 

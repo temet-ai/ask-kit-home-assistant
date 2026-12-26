@@ -19,8 +19,18 @@ the answer, so the caller knows which Home Assistant you read.
   it can share a name.
 - Before building on a sensor, look at its history (`scripts.run("history", ...)`). Some report
   only while armed, or never: one alarm's indoor motion sensors recorded nothing in a whole day.
+- What devices there are, by maker, model or room, and which integrations are set up:
+  `scripts.run("devices", { words: "shelly, sonoff" })`. It gives every entity of each device,
+  disabled ones too, so do not join the registries by hand.
 - After an integration is removed, run `check` on every dashboard (`dashboards` lists them).
   Removing one weather service left a weather entity and four sensors missing on two dashboards.
+
+## Cameras
+
+`scripts.run("still", { entity, file })` saves a camera's picture and gives its path, size and time.
+Pass the path the caller gave as `file`. Without one, leave `file` out: never save a still in your
+own folder, which is removed before the caller opens it. When the question is about what the picture
+shows, look at it with `view(path)` and say what is too dark or out of the frame to judge.
 
 ## Dashboards and card resources
 

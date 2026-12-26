@@ -245,6 +245,59 @@ export function stampConfig(config, folder, files) {
   return walk(config);
 }
 
+/** What a camera answered: its type and size in pixels, from the bytes; null when they are not a JPEG, PNG, GIF or WebP. */
+export function imageInfo(buf) {
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return { type: "png", width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf.length > 10 && buf.toString("latin1", 0, 4) === "GIF8") return { type: "gif", width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  if (buf.length > 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") return { type: "webp" };
+  if (buf.length < 4 || buf.readUInt16BE(0) !== 0xffd8) return null;
+  for (let i = 2; i + 9 < buf.length && buf[i] === 0xff; i += 2 + buf.readUInt16BE(i + 2)) {
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { type: "jpg", width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+  }
+  return { type: "jpg" };
+}
+
+// The attributes a question about a device asks for: what it can be set to, and where it is.
+const DEVICE_ATTRS = ["options", "min", "max", "step", "latitude", "longitude", "gps_accuracy"];
+
+/**
+ * Devices joined with their area, integrations and entities. Words separated by spaces must all match; a comma starts another
+ * search ("shelly, sonoff"). They match a device's name, maker, model, area and integrations.
+ */
+export function joinDevices({ devs, ents, states, areas, entries = [] }, words = "", { area, limit = 40 } = {}) {
+  const searches = String(words).toLowerCase().split(",").map((s) => s.split(/\s+/).filter(Boolean)).filter((s) => s.length);
+  const hit = (...parts) => {
+    const text = parts.flat().filter(Boolean).join(" ").toLowerCase();
+    return !searches.length || searches.some((s) => s.every((w) => text.includes(w)));
+  };
+  const areaName = new Map(areas.map((a) => [a.area_id, a.name])), state = new Map(states.map((s) => [s.entity_id, s]));
+  const entry = new Map(entries.map((e) => [e.entry_id, e])), of = Map.groupBy(ents, (e) => e.device_id);
+  const all = devs
+    .map((d) => {
+      const mine = of.get(d.id) ?? [];
+      return {
+        name: d.name_by_user || d.name,
+        maker: d.manufacturer ?? null,
+        model: d.model ?? null,
+        area: areaName.get(d.area_id) ?? null,
+        integrations: [...new Set([...(d.config_entries ?? []).map((id) => entry.get(id)?.domain), ...mine.map((e) => e.platform)].filter(Boolean))],
+        ...(d.disabled_by ? { disabledBy: d.disabled_by } : {}),
+        entities: mine.map((e) => {
+          const s = state.get(e.entity_id), a = s?.attributes ?? {};
+          const attrs = Object.fromEntries(DEVICE_ATTRS.filter((k) => a[k] !== undefined && (k !== "options" || !e.entity_id.startsWith("sensor."))).map((k) => [k, a[k]]));
+          return { id: e.entity_id, state: s?.state ?? null, unit: a.unit_of_measurement ?? null, ...(e.disabled_by ? { disabledBy: e.disabled_by } : {}), ...(Object.keys(attrs).length ? { attributes: attrs } : {}) };
+        }),
+      };
+    })
+    .filter((d) => (!area || (d.area ?? "").toLowerCase().includes(String(area).toLowerCase())) && hit(d.name, d.maker, d.model, d.area, d.integrations));
+  return {
+    devices: all.slice(0, limit),
+    total: all.length,
+    integrations: entries.filter((e) => hit(e.domain, e.title)).map((e) => ({ domain: e.domain, title: e.title, state: e.state })),
+  };
+}
+
 // ---- the client -----------------------------------------------------------------------------------
 
 export function make({ settings = {}, act = false, kitDir } = {}) {
@@ -283,6 +336,7 @@ export function make({ settings = {}, act = false, kitDir } = {}) {
       throw new Error(`Home Assistant at ${url} does not answer (${e.cause?.code || e.name}: ${e.cause?.message || e.message})`);
     }
     if (r.status === 401) throw new Error(`Home Assistant at ${url} refused the token (401; it came from ${from}). Use a long-lived access token: inside the Terminal & SSH add-on, SUPERVISOR_TOKEN gets 401 from this API.`);
+    if (r.ok && /^(image|video|audio)\/|^application\/octet-stream/.test(r.headers.get("content-type") ?? "")) return Buffer.from(await r.arrayBuffer()); // as text it would be damaged
     const text = await r.text();
     if (!r.ok) throw new Error(`${method} ${p}: ${r.status} ${text.slice(0, 300)}`);
     try { return JSON.parse(text); } catch { return text; }
@@ -461,6 +515,35 @@ export function make({ settings = {}, act = false, kitDir } = {}) {
       ...(disabled.length ? { disabled } : {}),
       ...(inv.registry ? {} : { note2: "the token's user is not an administrator: areas, devices and integrations are not known" }),
     };
+  }
+
+  async function devices(words = "", { area, limit = 40 } = {}) {
+    return withSocket(async (ask) => {
+      const [devs, ents, states, areas, entries] = await Promise.all([ask("config/device_registry/list"), ask("config/entity_registry/list"), ask("get_states"), ask("config/area_registry/list"), ask("config_entries/get").catch(() => null)]);
+      return { homeAssistant: conn().url, ...joinDevices({ devs, ents, states, areas, entries: entries ?? [] }, words, { area, limit }), ...(entries ? {} : { note: "this token may not list the integrations" }) };
+    });
+  }
+
+  // Pictures from a camera, saved as they came. The default folder is the kit's own: an investigator's folder is removed after the ask.
+  async function still({ entity, file, wait = 0, count = 1, every = 10 } = {}) {
+    if (!/^(camera|image)\.[a-z0-9_]+$/.test(entity ?? "")) throw new Error("name a camera entity, such as camera.front_door");
+    const { time_zone: tz } = await rest("GET", "/api/config");
+    const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+    const target = file ? resolvePath(file) : null, stills = [];
+    if (wait > 0) await sleep(wait);
+    for (let i = 1; i <= count; i++) {
+      if (i > 1) await sleep(every);
+      const buf = await rest("GET", `/api/${entity.split(".")[0]}_proxy/${entity}`);
+      const at = new Date().toISOString(), info = Buffer.isBuffer(buf) ? imageInfo(buf) : null;
+      if (!info) throw new Error(`${entity} did not answer with a picture (${Buffer.isBuffer(buf) ? `${buf.length} bytes of another kind` : String(buf).slice(0, 200)})`);
+      const ext = target ? path.extname(target) : `.${info.type}`;
+      const base = target ? target.slice(0, target.length - ext.length) : path.join(stateDir(), "stills", `${entity.split(".")[1]}-${stamp()}`);
+      const to = `${base}${count > 1 ? `-${i}` : ""}${ext}`;
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, buf);
+      stills.push({ path: to, bytes: buf.length, ...info, takenAt: localTime(at, tz) });
+    }
+    return { homeAssistant: conn().url, entity, timeZone: tz, stills };
   }
 
   async function history(entities, { hours = 24, since, until } = {}) {
@@ -875,6 +958,8 @@ export function make({ settings = {}, act = false, kitDir } = {}) {
     where: guard(where),
     find: guard(find),
     check: guard(check),
+    devices: guard(devices),
+    still: guard(still),
     history: guard(history),
     dashboards: guard(dashboards),
     dashboard: guard(async (url_path) => (await loadConfig({ dashboard: url_path })).config),

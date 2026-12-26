@@ -24,9 +24,9 @@ resource or a dashboard, and calls a service.
 
 ## What it reads and runs
 
-- REST: `/api/history/period`, `/api/error_log`, `/api/config/core/check_config`, `/api/services`.
+- REST: `/api/config`, `/api/camera_proxy`, `/api/image_proxy`, `/api/history/period`, `/api/error_log`, `/api/config/core/check_config`, `/api/services`.
 - Websocket, one connection per call, closed after it: `get_states`, `get_config`, the entity, device
-  and area registries, `lovelace/dashboards/list`, `lovelace/config`, `lovelace/info`,
+  and area registries, `config_entries/get`, `lovelace/dashboards/list`, `lovelace/config`, `lovelace/info`,
   `lovelace/resources`, `system_log/list`, `backup/info`, `backup/agents/info`. For a change it also
   sends `backup/generate`, `lovelace/resources/create|update|delete`,
   `lovelace/dashboards/create|delete` and `lovelace/config/save`.
@@ -38,7 +38,8 @@ resource or a dashboard, and calls a service.
   `hassTokens`, blocks service workers (Playwright's routes do not see their requests) and routes the
   websocket.
 - Writes only under `$ASK_KIT_STATE/home-assistant/` (default `~/.local/state/ask-kit/`):
-  `before/<host>/` for what a change replaced, and `shots/` for screenshots.
+  `before/<host>/` for what a change replaced, `shots/` for screenshots and `stills/` for camera
+  pictures; a still goes to the caller's path when one is given.
 
 ## Rebuild it from an empty folder
 
@@ -80,7 +81,7 @@ message (answered with an error and listed) and every non-GET REST call. It answ
 the local config, serves the local files under `/local/<folder>/`, puts local resources in
 `lovelace/resources` in place of the same path, and adds a panel when the dashboard does not exist.
 
-Scripts: `find`, `check`, `history`, `dashboards`, `logs`, `preview`, `look`, `plan` (changes nothing),
+Scripts: `find`, `check`, `devices`, `still`, `history`, `dashboards`, `logs`, `preview`, `look`, `plan` (changes nothing),
 `deploy` and `backup`. ask-kit lets an ask act unless the caller passes `act: false`, so the scripts
 that change Home Assistant are separate from the ones that read, and `instructions.md` says to change
 only what the request asks for in its own words. `preview` and `look` are always read-only. The investigator

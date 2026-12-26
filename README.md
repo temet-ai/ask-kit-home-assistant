@@ -54,7 +54,7 @@ Restart your agents so `ask` lists `home-assistant`.
 
 | | |
 |---|---|
-| Scripts | `find` (entities by name, room, device or integration), `check` (the ids a dashboard, a file or a list names that Home Assistant does not have, with the ids most like each), `history` (state changes, hours in each state), `dashboards` (dashboards, card resources, the ones nothing uses), `logs` (`ha core logs`, `docker logs` or `/api/error_log`, and the system log's errors and warnings), `preview` (a dashboard that is not deployed yet, in the real frontend), `look` (the deployed dashboard at phone and desktop size), `plan` (what a deploy would change, changing nothing), `deploy`, `backup` |
+| Scripts | `find` (entities by name, room, device or integration), `check` (the ids a dashboard, a file or a list names that Home Assistant does not have, with the ids most like each), `devices` (by maker, model, room or integration, with all their entities), `still` (a camera's picture, saved to a file), `history` (state changes, hours in each state), `dashboards` (dashboards, card resources, the ones nothing uses), `logs` (`ha core logs`, `docker logs` or `/api/error_log`, and the system log's errors and warnings), `preview` (a dashboard that is not deployed yet, in the real frontend), `look` (the deployed dashboard at phone and desktop size), `plan` (what a deploy would change, changing nothing), `deploy`, `backup` |
 | Roles | `deployer` for putting a dashboard, card or resource on Home Assistant or taking it off; `dashboard-reviewer` for looking at a dashboard on a phone and a desktop and giving PASS or REVISE |
 
 Each script also runs with no model: `ask-kit run home-assistant check dashboard=lancre-cottage`, or

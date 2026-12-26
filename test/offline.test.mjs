@@ -1,9 +1,10 @@
 // Offline checks of the parts that need no Home Assistant: node test/offline.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { access, configDiff, customCards, entitiesIn, make, nearIds, readConfigFile, resolvePath, stampConfig, wsWrites } from "../ha.mjs";
+import { access, configDiff, customCards, entitiesIn, imageInfo, joinDevices, make, nearIds, readConfigFile, resolvePath, stampConfig, wsWrites } from "../ha.mjs";
 import { parseSteps } from "../browse.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -67,5 +68,42 @@ await assert.rejects(ha.call("light", "turn_off", {}), /not in this ask/);
 await assert.rejects(ha.ws("lovelace/config/save", {}), /not in this ask/);
 await assert.rejects(ha.ws("auth/long_lived_access_token", {}), /credential/);
 await assert.rejects(ha.find("x"), (e) => !e.message.includes("headology-token"));
+// devices by maker, model, room or integration, with their disabled entities; a comma starts another search
+const house = {
+  devs: [
+    { id: "d1", name: "gate plug", name_by_user: "Gate plug", manufacturer: "Shelly", model: "Plus Plug S", area_id: "a1", config_entries: ["c1"] },
+    { id: "d2", name: "Goat", manufacturer: "Dibbler", model: "Mower 2", area_id: null, config_entries: ["c2"] },
+  ],
+  ents: [{ entity_id: "sensor.gate_power", device_id: "d1", platform: "shelly" }, { entity_id: "switch.gate_led", device_id: "d1", platform: "shelly", disabled_by: "user" }, { entity_id: "number.goat_height", device_id: "d2", platform: "mower" }],
+  states: [{ entity_id: "sensor.gate_power", state: "4", attributes: { unit_of_measurement: "W" } }, { entity_id: "number.goat_height", state: "3", attributes: { min: 1, max: 9, icon: "mdi:x" } }],
+  areas: [{ area_id: "a1", name: "Garage" }],
+  entries: [{ entry_id: "c1", domain: "shelly", title: "Gate", state: "loaded" }, { entry_id: "c2", domain: "mower", title: "Goat", state: "loaded" }],
+};
+const plug = joinDevices(house, "shelly garage");
+assert.deepEqual(plug.devices, [{ name: "Gate plug", maker: "Shelly", model: "Plus Plug S", area: "Garage", integrations: ["shelly"], entities: [{ id: "sensor.gate_power", state: "4", unit: "W" }, { id: "switch.gate_led", state: null, unit: null, disabledBy: "user" }] }]);
+assert.deepEqual(joinDevices(house, "shelly, mower").devices.map((d) => d.name), ["Gate plug", "Goat"]);
+assert.deepEqual(joinDevices(house, "mower").devices[0].entities[0].attributes, { min: 1, max: 9 });
+assert.deepEqual(joinDevices(house, "shelly").integrations, [{ domain: "shelly", title: "Gate", state: "loaded" }]);
+
+// a camera's picture is saved byte for byte, where the caller said; an answer that is no picture is an error
+const jpeg = Buffer.from("ffd8ffe000040000ffc0000b080168028001011100ffda00fffe80ffd9", "hex");
+assert.deepEqual(imageInfo(jpeg), { type: "jpg", width: 640, height: 360 });
+assert.equal(imageInfo(Buffer.from("<html>")), null);
+const server = http.createServer((req, res) => {
+  if (req.url === "/api/config") return res.writeHead(200, { "Content-Type": "application/json" }).end('{"time_zone":"Africa/Johannesburg"}');
+  if (req.url === "/api/camera_proxy/camera.gate") return res.writeHead(200, { "Content-Type": "image/jpeg" }).end(jpeg);
+  res.writeHead(200, { "Content-Type": "text/plain" }).end("no picture");
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const cam = make({ settings: { HA_URL: `http://127.0.0.1:${server.address().port}`, HA_TOKEN: "headology-token" } });
+const one = await cam.still({ entity: "camera.gate", file: path.join(dir, "new", "gate.jpg") });
+assert.deepEqual(fs.readFileSync(path.join(dir, "new", "gate.jpg")), jpeg);
+assert.equal(one.stills[0].width, 640);
+const two = await cam.still({ entity: "camera.gate", file: path.join(dir, "gate.jpg"), count: 2, every: 0 });
+assert.deepEqual(two.stills.map((s) => path.basename(s.path)), ["gate-1.jpg", "gate-2.jpg"]);
+assert.deepEqual(await cam.rest("GET", "/api/camera_proxy/camera.gate"), jpeg);
+await assert.rejects(cam.still({ entity: "camera.cellar" }), /did not answer with a picture/);
+server.closeAllConnections();
+server.close();
 fs.rmSync(dir, { recursive: true });
 console.log("offline: all passed");
